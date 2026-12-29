@@ -8,12 +8,16 @@ header input, header select { font: inherit; padding: 5px 8px; border: 1px solid
 details { position: relative; }
 summary { padding: 5px 10px; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
 .menu { position: absolute; top: calc(100% + 6px); left: 0; width: max-content; max-width: 360px; max-height: 60vh; overflow-y: auto; padding: 10px 14px; background: #fff; border: 1px solid #9ca3af; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); }
-.menu label { display: block; padding: 4px 0; }
+.menu p { margin: 0 0 6px; font-size: 12px; color: #4b5563; }
+#column-list div { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
 .menu button { margin-top: 8px; font: inherit; padding: 4px 12px; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
 .options { display: flex; flex: 1; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-.actions { display: flex; gap: 10px; }
-#csv { white-space: nowrap; font: inherit; padding: 7px 16px; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
-#csv:disabled { color: #6b7280; cursor: default; }
+.actions { max-width: 350px; }
+.buttons { display: flex; gap: 10px; justify-content: flex-end; }
+#note { margin: 6px 0 0; font-size: 12px; text-align: right; color: #4b5563; }
+#note.warn { color: #b91c1c; }
+#csv, #markdown { white-space: nowrap; font: inherit; padding: 7px 16px; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
+:is(#csv, #markdown):disabled { color: #6b7280; cursor: default; }
 #print { font: inherit; font-weight: 600; padding: 7px 22px; color: #fff; background: #2563eb; border: 0; border-radius: 6px; cursor: pointer; }
 main { max-width: 900px; margin: 24px auto; padding: 40px; background: #fff; }
 main.landscape { max-width: 1200px; }

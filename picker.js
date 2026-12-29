@@ -60,6 +60,7 @@
     const { toRows, toHtml } = globalThis.__printPickerExtract;
     try {
       const payload = { title: document.title, rows: toRows(current), html: toHtml(current) };
+      if (payload.html.length > 6e6) payload.html = ""; // Chrome's temporary storage holds 10 MB; the clean table still works
       if (!payload.rows.length) { bar.textContent = "No text there. Pick something else, or press Esc."; return; }
       const reply = await chrome.runtime.sendMessage({ type: "print-picker", payload });
       if (!reply?.ok) throw new Error(reply?.error ?? "no reply");

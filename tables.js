@@ -92,9 +92,9 @@ const Tables = (() => {
     const short = (text) => { const t = text.replace(/\s+/g, " "); return t.length > 40 ? `${t.slice(0, 39)}…` : t; };
     return keys.map((key, x) => {
       const heading = rows.slice(0, heads).flat().filter((c) => c.text && at.get(c) <= x && x < at.get(c) + c.colspan).at(-1);
-      if (heading) return { key, label: short(heading.text) };
+      if (heading) return { key, name: heading.text.replace(/\s+/g, " "), label: short(heading.text) };
       const sample = rows.slice(heads).flat().find((c) => c.text && c.colspan === 1 && at.get(c) === x);
-      return { key, label: `Column ${x + 1}${sample ? `: ${short(sample.text)}` : ""}` };
+      return { key, name: "", label: `Column ${x + 1}${sample ? `: ${short(sample.text)}` : ""}` };
     });
   }
 
@@ -110,6 +110,30 @@ const Tables = (() => {
       out.isHead = y < heads; // still a heading row even with one column left
       return out;
     });
+  }
+
+  // New headings, as a Map of column number to name. A table without headings gets a heading row.
+  function renameColumns(rows, names) {
+    if (!names.size) return rows;
+    const { at, width, heads } = grid(rows);
+    // The page's own heading (was) still decides what can be added up.
+    if (!heads) {
+      const row = Array.from({ length: width }, (_, x) => ({ text: names.get(x) ?? "", was: "", header: true, colspan: 1, rowspan: 1, right: false }));
+      const first = rows.flat();
+      row.forEach((c, x) => { c.right = first.find((f) => at.get(f) === x && f.colspan === 1 && f.text)?.right ?? false; });
+      return [Object.assign(row, { isHead: true }), ...rows];
+    }
+    const target = new Map(); // heading cell -> the renamed columns under it
+    for (const x of names.keys()) {
+      const over = rows.slice(0, heads).flat().filter((c) => at.get(c) <= x && x < at.get(c) + c.colspan);
+      const cell = over.filter((c) => c.text).at(-1) ?? over.at(-1);
+      if (cell) target.set(cell, [...(target.get(cell) ?? []), x]);
+    }
+    return rows.map((row) => Object.assign(row.flatMap((c) => {
+      if (!target.has(c)) return [c];
+      // A heading merged across columns is split so that each can have its own name.
+      return Array.from({ length: c.colspan }, (_, i) => ({ ...c, colspan: 1, was: c.text, text: names.get(at.get(c) + i) ?? c.text }));
+    }), { isHead: row.isHead, added: row.added }));
   }
 
   function parse(text) {
@@ -152,7 +176,7 @@ const Tables = (() => {
       const [first] = amounts;
       if (amounts.some((a) => !sameUnit(a, first))) continue;
       if (!first.money) {
-        const title = rows.slice(0, heads).flat().filter((c) => at.get(c) === x).map((c) => c.text).join(" ");
+        const title = rows.slice(0, heads).flat().filter((c) => at.get(c) === x).map((c) => c.was ?? c.text).join(" ");
         if (NOT_COUNTABLE.test(title)) continue;
         if (filled.every((c) => /^(19|20)\d\d$/.test(c.text))) continue; // years
       }
@@ -178,10 +202,11 @@ const Tables = (() => {
     const sums = numberColumns(rows, g).filter((s) => !removed.has(s.x));
     if (!sums.length) return rows;
     const blank = { text: "", header: true, colspan: 1, rowspan: 1, right: false };
-    const row = Array.from({ length: g.width }, (_, x) => {
+    const added = (cells) => Object.assign(cells, { added: true }); // not one of the page's own rows
+    const row = added(Array.from({ length: g.width }, (_, x) => {
       const sum = sums.find((s) => s.x === x);
       return sum ? { ...blank, text: sum.text, right: sum.right, sumOf: x } : { ...blank };
-    });
+    }));
     const missing = sums.reduce((n, s) => n + s.unconverted, 0);
     const label = "Total" + (missing ? `\n(CAD leaves out ${missing} USD ${missing === 1 ? "amount" : "amounts"} with no conversion)` : "");
     if (row[0].sumOf === undefined) {
@@ -189,7 +214,7 @@ const Tables = (() => {
       return [...rows, row];
     }
     // The first column has a total of its own, so the label gets its own line.
-    return [...rows, [{ ...blank, text: label, colspan: g.width, spanned: true }], row];
+    return [...rows, added([{ ...blank, text: label, colspan: g.width, spanned: true }]), row];
   }
 
   // What the preview shows, as CSV. Number columns become plain numbers a spreadsheet can add up,
@@ -219,5 +244,46 @@ const Tables = (() => {
     return `\ufeff${lines.join("\r\n")}\r\n`; // the mark at the start makes Excel read accents and symbols correctly
   }
 
-  return { headRows, toCsv, columns, hideColumns, convertedColumns, splitCurrencies, numberColumns, hasTotal, addTotals };
+  // GitHub's limit for one comment. The clipboard has no fixed limit of its own.
+  const MARKDOWN_LIMIT = 65536;
+
+  // Characters Markdown would act on. An underscore inside a word is safe, so file_name stays readable.
+  const escapeMarkdown = (text) => text.replace(/[\\`*[\]<|~]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])|&(?=#?\w+;)/gu, "\\$&")
+    .replace(/\u2003/g, " ").replace(/\s*\n\s*/g, "<br>").trim();
+
+  // What the preview shows, as a Markdown table. Markdown has one heading row and no merged cells, so
+  // heading rows are joined and a merged cell's text goes in its first cell. Stops at the last whole row that fits.
+  function toMarkdown(rows, limit = MARKDOWN_LIMIT) {
+    const { at, width, heads } = grid(rows);
+    const line = (cells) => `| ${cells.join(" | ")} |\n`;
+    const across = Array.from({ length: width }, (_, x) => x);
+    const headings = across.map((x) => rows.slice(0, heads).flat()
+      .filter((c) => c.text && at.get(c) <= x && x < at.get(c) + c.colspan).map((c) => escapeMarkdown(c.text)).join(" / "));
+    const body = rows.slice(heads).filter((row) => !row.added);
+    const right = across.map((x) => {
+      const cells = body.flat().filter((c) => at.get(c) === x && c.colspan === 1 && c.text);
+      return cells.length > 0 && cells.filter((c) => c.right).length * 2 > cells.length;
+    });
+    let text = line(headings) + line(right.map((r) => (r ? "---:" : "---")));
+    const toLine = (row) => {
+      const cells = Array(width).fill("");
+      for (const c of row) cells[at.get(c)] = escapeMarkdown(c.text);
+      return line(cells);
+    };
+    let copied = 0;
+    for (const row of body) {
+      const next = toLine(row);
+      if (text.length + next.length > limit) break;
+      text += next;
+      copied++;
+    }
+    // Totals cover every row, so they'd be wrong under a cut table.
+    const totals = rows.filter((row) => row.added).map(toLine).join("");
+    const totalsFit = copied === body.length && text.length + totals.length <= limit;
+    if (totalsFit) text += totals;
+    const merged = rows.some((row) => !row.added && row.some((c) => c.colspan > 1 || c.rowspan > 1));
+    return { text, copied, total: body.length, totalsFit, merged };
+  }
+
+  return { MARKDOWN_LIMIT, headRows, toCsv, toMarkdown, columns, hideColumns, renameColumns, convertedColumns, splitCurrencies, numberColumns, hasTotal, addTotals };
 })();
