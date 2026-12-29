@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Print Picker",
+  "version": "1.6.0",
+  "description": "Pick any table, div or list on a page and print it as a clean table.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Pick something to print" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+P" } }
+  }
+}

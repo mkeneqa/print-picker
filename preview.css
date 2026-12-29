@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #e5e7eb; color: #111; font: 14px/1.45 system-ui, sans-serif; }
+header { position: sticky; top: 0; z-index: 1; display: flex; gap: 16px; align-items: flex-start; padding: 12px 20px; background: #fff; border-bottom: 1px solid #d1d5db; }
+header input[type="text"] { width: 260px; }
+header label.off { color: #6b7280; }
+[hidden] { display: none !important; }
+header input, header select { font: inherit; padding: 5px 8px; border: 1px solid #9ca3af; border-radius: 6px; }
+details { position: relative; }
+summary { padding: 5px 10px; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
+.menu { position: absolute; top: calc(100% + 6px); left: 0; width: max-content; max-width: 360px; max-height: 60vh; overflow-y: auto; padding: 10px 14px; background: #fff; border: 1px solid #9ca3af; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); }
+.menu label { display: block; padding: 4px 0; }
+.menu button { margin-top: 8px; font: inherit; padding: 4px 12px; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
+.options { display: flex; flex: 1; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.actions { display: flex; gap: 10px; }
+#csv { white-space: nowrap; font: inherit; padding: 7px 16px; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; cursor: pointer; }
+#csv:disabled { color: #6b7280; cursor: default; }
+#print { font: inherit; font-weight: 600; padding: 7px 22px; color: #fff; background: #2563eb; border: 0; border-radius: 6px; cursor: pointer; }
+main { max-width: 900px; margin: 24px auto; padding: 40px; background: #fff; }
+main.landscape { max-width: 1200px; }
+h1 { margin: 0 0 16px; font-size: 20px; }
+h1:empty { display: none; }
+#content { overflow-x: auto; }
+table.clean { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.clean :is(td, th) { padding: 6px 10px; border: 1px solid #999; text-align: left; vertical-align: top; white-space: pre-line; overflow-wrap: anywhere; }
+table.clean th { background: #f0f0f0; }
+table.clean .right { text-align: right; }
+table.clean .sum { cursor: pointer; }
+table.clean .sum:hover { text-decoration: line-through; }
+@media print {
+  header { display: none; }
+  body, main { background: none; }
+  main, main.landscape { max-width: none; margin: 0; padding: 0; }
+  #content { overflow: visible; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  * { print-color-adjust: exact; }
+}
